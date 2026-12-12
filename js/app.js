@@ -128,6 +128,57 @@ fotoInput.addEventListener('change', () => {
 });
 
 // ============================================================
+//  Riduzione foto prima del caricamento
+//  Piano Free di Supabase = 1 GB: una foto da telefono pesa 3-5 MB,
+//  ridotta a 2048 px pesa circa 0,5 MB e sullo schermo è identica.
+//  Se il browser non riesce a leggerla (es. HEIC), carica l'originale.
+// ============================================================
+const FOTO_LATO_MAX = 2048;
+const FOTO_QUALITA  = 0.85;
+
+function leggiImmagine(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload  = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = e  => { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
+
+async function comprimiFoto(file) {
+  try {
+    if (!file || !/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type || '')) return file;
+    const img = await leggiImmagine(file);  // il browser applica già la rotazione EXIF
+    const larghezza = img.naturalWidth  || img.width;
+    const altezza   = img.naturalHeight || img.height;
+    if (!larghezza || !altezza) return file;
+
+    const scala = Math.min(1, FOTO_LATO_MAX / Math.max(larghezza, altezza));
+    const w = Math.round(larghezza * scala);
+    const h = Math.round(altezza * scala);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';          // sfondo bianco per eventuali PNG trasparenti
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', FOTO_QUALITA));
+    if (!blob || blob.size >= file.size) return file;  // già piccola: tiene l'originale
+
+    const base = (file.name || 'foto').replace(/\.[^.]+$/, '') || 'foto';
+    return new File([blob], `${base}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
+  } catch (e) {
+    console.warn('Riduzione foto non riuscita, carico l\'originale', e);
+    return file;
+  }
+}
+
+// ============================================================
 //  Submit form
 // ============================================================
 uploadForm.addEventListener('submit', async (e) => {
@@ -173,15 +224,16 @@ uploadForm.addEventListener('submit', async (e) => {
     if (checkError) throw checkError;
     const pointsToAssign = existingSubmission && existingSubmission.length > 0 ? 0 : sfida.punti;
 
-    // 1. Upload foto su Supabase Storage (qualità originale, nessuna compressione)
-    const ext      = fotoFile.name.split('.').pop().toLowerCase();
+    // 1. Riduce la foto (lato lungo max 2048 px) e la carica su Supabase Storage
+    const fotoDaCaricare = await comprimiFoto(fotoFile);
+    const ext      = fotoDaCaricare.name.split('.').pop().toLowerCase();
     const safeName = playerName.replace(/[^a-z0-9]/gi, '_').toLowerCase();
     const filePath = `${safeName}/${Date.now()}.${ext}`;
 
     const { error: uploadError } = await supabaseClient
       .storage
       .from('wedding-photos')
-      .upload(filePath, fotoFile, { upsert: false });
+      .upload(filePath, fotoDaCaricare, { upsert: false });
 
     if (uploadError) throw uploadError;
 
