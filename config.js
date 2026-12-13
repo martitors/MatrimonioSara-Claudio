@@ -1,9 +1,7 @@
 // Credenziali del progetto Supabase di Sara & Claudio
-// Le trovi su Supabase: Project Settings → API (oppure "Connect")
-//   - Project URL         → SUPABASE_URL
-//   - anon / publishable  → SUPABASE_ANON_KEY
-// La chiave anon è pubblica per design: va bene che stia nel repo.
-// NON mettere mai qui la service_role key.
+// Le trovi su Supabase: Project Settings → API Keys (oppure "Connect")
+// La publishable key è pubblica per design: va bene che stia nel repo.
+// NON mettere mai qui la secret key (sb_secret_...).
 
-const SUPABASE_URL = 'https://INCOLLA-QUI-IL-PROJECT-ID.supabase.co';
-const SUPABASE_ANON_KEY = 'INCOLLA-QUI-LA-ANON-KEY';
+const SUPABASE_URL = 'https://yyjxkcraqzypsirvcdzt.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_cayTmoWhZPA7O1MdZQnSLg_1JlbUVrO';
