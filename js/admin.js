@@ -533,7 +533,7 @@ async function aggiungiPartecipante() {
 
   const giaPresente = partecipantiAdmin.some(p => p.nome.toLowerCase() === nome.toLowerCase());
   if (giaPresente) {
-    mostraToast('Nome gia presente', 'error');
+    mostraToast('Nome già presente', 'error');
     return;
   }
 

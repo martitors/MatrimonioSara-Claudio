@@ -262,7 +262,7 @@ uploadForm.addEventListener('submit', async (e) => {
     if (pointsToAssign > 0) {
       mostraToast(`+${pointsToAssign} punti! Foto caricata 🎉`, 'success');
     } else {
-      mostraToast('Foto caricata! Punti gia assegnati per questa categoria.', 'success');
+      mostraToast('Foto caricata! Punti già assegnati per questa categoria.', 'success');
     }
     resetForm();
 
